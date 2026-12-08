@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TORQUEFLOW · Garage OS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#18202c;--mut:#6b778a;--bd:#d5dde8;--acc:#ff5a1f;--side:#0f1621}
+[data-theme=dark]{--bg:#0b0f16;--card:#151c27;--ink:#e9eef6;--mut:#8a96a8;--bd:#2e3c50;--side:#070a10}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh;transition:grid-template-columns .25s ease}
+.app.collapsed{grid-template-columns:0 1fr}
+aside{background:var(--side);color:#cfd8e6;padding:18px 12px;position:sticky;top:0;height:100vh;width:240px;overflow-y:auto;overflow-x:hidden;transition:transform .25s ease;z-index:10}
+.app.collapsed aside{transform:translateX(-240px);pointer-events:none}
+.logo{font:800 19px/1 system-ui;letter-spacing:2px;color:#fff;padding:0 8px 18px;white-space:nowrap}.logo span{color:var(--acc)}.logo small{display:block;font:500 10px system-ui;letter-spacing:3px;color:#7d8aa0;margin-top:5px}
+aside h6{margin:16px 8px 6px;font-size:10px;letter-spacing:2px;color:#6b7a92;text-transform:uppercase;white-space:nowrap}
+aside a{display:block;padding:8px 10px;border-radius:7px;color:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
+aside a:hover{background:#1b2535}aside a.on{background:var(--acc);color:#fff;font-weight:600}
+#backdrop{display:none;position:fixed;inset:0;background:#0007;z-index:8}
+.top{display:flex;gap:10px;align-items:center;padding:12px 22px;border-bottom:1px solid var(--bd);background:var(--card);position:sticky;top:0;z-index:4}
+.top input{flex:1;max-width:340px;margin-left:auto}
+main{padding:22px;max-width:1200px;width:100%}h2{margin:0 0 16px;font-size:22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}h2 .sp{flex:1}
+.tag-ro{font-size:11px;font-weight:600;padding:4px 9px;border-radius:6px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+input,select{padding:9px 11px;border:1.5px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;width:100%}
+input:focus,select:focus{outline:2px solid var(--acc);border-color:transparent}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--ink);padding:8px 13px;border-radius:8px}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button.x{color:#d9363e}button:hover{filter:brightness(.95)}button:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.kpis,.g2{display:grid;gap:14px;margin-bottom:16px}.kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.kpi small{color:var(--mut);text-transform:uppercase;font-size:11px;letter-spacing:1px}.kpi b{display:block;font-size:26px;margin-top:4px}
+.chart-box{position:relative;height:230px;margin-top:10px}
+.w{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card);margin-bottom:16px}
+table{border-collapse:collapse;width:100%}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);cursor:pointer;user-select:none}tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
+.ac{text-align:right}.ac button{padding:4px 8px;margin-left:4px}.empty{padding:24px;text-align:center;color:var(--mut)}
+.b{padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#e9ecf2;color:#445}
+.Pagada,.Confirmado,.Activo{background:#d3f9d8;color:#1e7a31}.Pendiente{background:#fff3bf;color:#8a6500}.Enproceso{background:#d0ebff;color:#1864ab}.Cancelada,.Anulado,.Inactivo{background:#ffe3e3;color:#c92a2a}
+dialog{border:1px solid var(--bd);border-radius:14px;padding:22px;width:min(480px,94vw);background:var(--card);color:var(--ink);z-index:999}dialog::backdrop{background:#0009}
+.fld{margin-bottom:12px}.fld label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}.r{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.bar{height:10px;background:var(--bd);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.sk{height:70px;border-radius:12px;margin-bottom:12px;background:linear-gradient(90deg,var(--bd),var(--card),var(--bd));background-size:200%;animation:s 1.2s infinite}@keyframes s{to{background-position:-200%}}
+#toast{position:fixed;bottom:20px;right:20px;padding:13px 17px;border-radius:10px;color:#fff;max-width:400px;transform:translateY(90px);opacity:0;transition:.3s;z-index:1000}
+#toast.show{transform:none;opacity:1}#toast.ok{background:#2b8a3e}#toast.err{background:#c92a2a}
+@media(max-width:800px){
+ .app,.app.collapsed{grid-template-columns:1fr}
+ aside,.app.collapsed aside{position:fixed;left:0;top:0;transform:translateX(-100%);pointer-events:auto}
+ aside.open,.app.collapsed aside.open{transform:translateX(0)}
+ #backdrop.show{display:block}
+ main{padding:14px}
+}
+@media print{aside,#backdrop,.top,button{display:none!important}.app{display:block}}
+</style></head><body>
+<div class="app" id="layout"><aside id="side"><div class="logo">TORQUE<span>FLOW</span><small>GARAGE OS</small></div><nav id="nav"></nav></aside><div id="backdrop"></div>
+<section style="min-width:0"><div class="top"><button id="burger" title="Mostrar u ocultar menú">☰</button><input id="q" placeholder="🔍 Buscar en la tabla…"><button id="theme" title="Cambiar tema">◐</button></div><main id="app"></main></section></div>
+<dialog id="m"><form id="mf"></form></dialog><div id="toast"></div>
+<script>
+const SUPABASE_URL='https://ziulugyrgpbvoqjeioch.supabase.co', SUPABASE_KEY='sb_publishable_Lx98R9MmixmGQI3Lybx0uw__ON6tceu';
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const T={
+ clientes:{l:'Clientes',c:[['nombre','Nombre','text',null,null,1],['telefono','Teléfono','text',null,null,1],['email','Email','email'],['direccion','Dirección']]},
+ vehiculos:{l:'Vehículos',c:[['cliente_id','Cliente','fk','clientes','nombre',1],['placa','Placa','text',null,null,1],['marca','Marca','text',null,null,1],['modelo','Modelo','text',null,null,1],['anio','Año','number'],['color','Color']]},
+ mecanicos:{l:'Mecánicos',c:[['nombre','Nombre','text',null,null,1],['especialidad','Especialidad','text',null,null,1],['telefono','Teléfono']]},
+ servicios:{l:'Servicios',c:[['nombre','Nombre','text',null,null,1],['descripcion','Descripción'],['precio','Precio','number',null,null,1]]},
+ repuestos:{l:'Repuestos',c:[['nombre','Nombre','text',null,null,1],['stock','Stock','number',null,null,1],['precio','Precio','number',null,null,1]]},
+ ordenes:{l:'Órdenes de trabajo',c:[['vehiculo_id','Vehículo','fk','vehiculos','placa',1],['mecanico_id','Mecánico','fk','mecanicos','nombre',1],['descripcion','Descripción']]},
+ orden_servicios:{l:'Servicios por orden',ro:1,c:[['orden_id','Orden','fk','ordenes','descripcion',1],['servicio_id','Servicio','fk','servicios','nombre',1],['cantidad','Cantidad','number',null,null,1]]},
+ orden_repuestos:{l:'Repuestos por orden',ro:1,c:[['orden_id','Orden','fk','ordenes','descripcion',1],['repuesto_id','Repuesto','fk','repuestos','nombre',1],['cantidad','Cantidad','number',null,null,1]]}
+};
+const R=[['v_rep_clientes','Reporte 1 · Clientes','cliente','total_pagado'],['v_rep_mecanicos','Reporte 2 · Mecánicos','mecanico','ingreso_servicios'],['v_rep_repuestos','Reporte 3 · Repuestos','repuesto','ingreso_repuestos']];
+const NAV=[['Resumen',[['home','◧ Panel general']]],['Registros',Object.entries(T).map(([k,t])=>[k,'• '+t.l])],['Finanzas',[['finanzas','◈ Pagos y transacciones']]],['Reportes',R.map(r=>[r[0],'▤ '+r[1]])]];
+
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>'$ '+Number(n||0).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2}), sum=(a,f)=>a.reduce((s,x)=>s+Number(f(x)||0),0);
+const sel=async(t,ord='id')=>{let q=db.from(t).select('*');if(ord)q=q.order(ord);const {data,error}=await q;if(error)throw error;return data||[]};
+const M=new Set(['total','pagado','monto','precio','precio_unit','total_pagado','ingreso_servicios','ingreso_repuestos']);
+let S={rows:[],q:'',d:1,fk:{}}, charts=[], tt;
+function toast(m,ok){const t=$('#toast');t.textContent=m;t.className=(ok?'ok':'err')+' show';clearTimeout(tt);tt=setTimeout(()=>t.className='',4500)}
+function cell(c,v){
+ if(S.fk[c]&&v!=null)return esc(S.fk[c][v]??'#'+v);
+ if(typeof v==='boolean'){const lbl=v?'Activo':'Inactivo';return`<span class="b ${lbl}">${lbl}</span>`}
+ if(c=='estado')return`<span class="b ${esc(String(v).replace(/\s/g,''))}">${esc(v)}</span>`;
+ if(M.has(c))return fmt(v);
+ if(c=='fecha'&&String(v).length>10)return new Date(v).toLocaleString('es');
+ return esc(v)
+}
+function csv(rows,name){if(!rows.length)return;const k=Object.keys(rows[0]),t=[k.join(','),...rows.map(r=>k.map(c=>JSON.stringify(r[c]??'')).join(','))].join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=name+'.csv';a.click()}
+function chart(el,cfg){const css=getComputedStyle(document.documentElement);Chart.defaults.color=css.getPropertyValue('--mut');Chart.defaults.borderColor=css.getPropertyValue('--bd');
+ cfg.options={responsive:true,maintainAspectRatio:false,...(cfg.options||{})};charts.push(new Chart($(el),cfg))}
+const PAL=['#ff5a1f','#1c7ed6','#2f9e44','#f59f00','#7048e8','#e64980'];
+
+function draw(){
+ let r=S.rows.filter(x=>!S.q||Object.entries(x).map(([k,v])=>S.fk[k]?.[v]||v).join(' ').toLowerCase().includes(S.q));
+ if(S.s)r=[...r].sort((a,b)=>(a[S.s]>b[S.s]?1:-1)*S.d);
+ const cols=S.rows[0]?Object.keys(S.rows[0]):[];
+ $('#tb').innerHTML=r.length?`<table><thead><tr>${cols.map(c=>`<th data-s="${c}">${c.replace(/_id$/,'').replace(/_/g,' ')}${S.s==c?(S.d>0?' ▲':' ▼'):''}</th>`).join('')}${S.k?'<th></th>':''}</tr></thead><tbody>${r.map(x=>`<tr>${cols.map(c=>`<td>${cell(c,x[c])}</td>`).join('')}${S.k?`<td class="ac"><button data-e="${x.id}" title="Editar">✎</button><button class="x" data-d="${x.id}" title="Eliminar">🗑</button></td>`:''}</tr>`).join('')}</tbody></table>`:'<p class="empty">Sin resultados</p>';
+ document.querySelectorAll('#tb th').forEach(h=>h.onclick=()=>{S.d=S.s==h.dataset.s?-S.d:1;S.s=h.dataset.s;draw()});
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openForm(S.k,S.rows.find(x=>x.id==b.dataset.e)));
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar el registro #'+b.dataset.d+'?'))return;
+  const {error}=await db.from(S.k).delete().eq('id',b.dataset.d);error?toast(error.message):(toast('Registro eliminado',1),go())});
+}
+async function openForm(k,row){
+ try{
+  const t=T[k],o={},dlg=$('#m');
+  for(const c of t.c)if(c[2]=='fk')o[c[0]]=await sel(c[3]);
+  $('#mf').innerHTML=`<h3>${row?'Editar':'Nuevo'} · ${t.l}</h3>`+t.c.map(c=>`<div class="fld"><label>${c[1]}</label>${c[2]=='fk'?`<select name="${c[0]}" required>${o[c[0]].map(r=>`<option value="${r.id}" ${r.id==row?.[c[0]]?'selected':''}>${esc(c[3]=='ordenes'?'Orden #'+r.id+(r.descripcion?' · '+r.descripcion:''):(r[c[4]]||'#'+r.id))}</option>`).join('')}</select>`:`<input name="${c[0]}" type="${c[2]||'text'}" ${c[2]=='number'?'step="any"':''} ${c[5]?'required':''} value="${esc(row?.[c[0]])}">`}</div>`).join('')+`<div class="r"><button type="button" id="cancelBtn">Cancelar</button><button type="submit" class="p">Guardar</button></div>`;
+  $('#cancelBtn').onclick=()=>dlg.close();
+  if(!dlg.open)dlg.showModal();
+  dlg.querySelector('input,select')?.focus();
+  $('#mf').onsubmit=async e=>{
+   e.preventDefault();
+   const v=Object.fromEntries(new FormData(e.target));
+   for(const x in v)if(v[x]==='')v[x]=null;
+   const {error}=await(row?db.from(k).update(v).eq('id',row.id):db.from(k).insert(v));
+   if(error)return toast(error.message);
+   dlg.close();toast(row?'Registro actualizado':'Registro guardado',1);go();
+  };
+ }catch(e){toast('Error al abrir formulario: '+e.message)}
+}
+async function crud(k){const t=T[k];S.k=t.ro?null:k;
+ const fks=t.c.filter(c=>c[2]=='fk');
+ const [rows,...refs]=await Promise.all([sel(k),...fks.map(c=>sel(c[3]))]);
+ fks.forEach((c,i)=>S.fk[c[0]]=Object.fromEntries(refs[i].map(r=>[r.id,r[c[4]]||'Orden #'+r.id])));
+ S.rows=rows;
+ $('#app').innerHTML=`<h2>${t.l}${t.ro?'<span class="tag-ro">Protegido por triggers</span>':''}<span class="sp"></span><button onclick="csv(S.rows,'${k}')">⬇ CSV</button><button class="p" onclick="openForm('${k}')">＋ Nuevo</button></h2><div class="w" id="tb"></div>`;
+ draw()}
+
+async function home(){
+ const [c,os,ps,repMec,vs,ms]=await Promise.all([db.from('clientes').select('id',{count:'exact',head:true}),sel('ordenes'),sel('pagos'),sel('v_rep_mecanicos',null),sel('vehiculos'),sel('mecanicos')]);
+ const ok=ps.filter(p=>p.estado=='Confirmado'),act=os.filter(o=>o.estado!='Cancelada');
+ const mt={};ok.forEach(p=>mt[p.metodo]=(mt[p.metodo]||0)+Number(p.monto));
+ S.fk.vehiculo_id=Object.fromEntries(vs.map(v=>[v.id,v.placa]));
+ S.fk.mecanico_id=Object.fromEntries(ms.map(m=>[m.id,m.nombre]));
+ $('#app').innerHTML=`<h2>Panel general</h2><div class="kpis">${[['Clientes',c.count||0],['Órdenes abiertas',os.filter(o=>['Pendiente','En proceso'].includes(o.estado)).length],['Cobrado',fmt(sum(ok,p=>p.monto))],['Por cobrar',fmt(sum(act,o=>o.total-o.pagado))]].map(k=>`<div class="card kpi"><small>${k[0]}</small><b>${k[1]}</b></div>`).join('')}</div>
+ <div class="g2"><div class="card"><b>Pagos por método</b><div class="chart-box"><canvas id="c1"></canvas></div></div><div class="card"><b>Ingreso por mecánico</b><div class="chart-box"><canvas id="c2"></canvas></div></div></div>
+ <h3>Últimas órdenes</h3><div class="w" id="tb"></div>`;
+ chart('#c1',{type:'doughnut',data:{labels:Object.keys(mt),datasets:[{data:Object.values(mt),backgroundColor:PAL}]}});
+ chart('#c2',{type:'bar',data:{labels:repMec.map(x=>x.mecanico),datasets:[{label:'Ingreso',data:repMec.map(x=>x.ingreso_servicios),backgroundColor:PAL[0]}]},options:{plugins:{legend:{display:false}}}});
+ S.k=null;S.rows=os.slice(-6).reverse();draw()}
+
+async function pay(o,m,t,c){const {data,error}=await db.rpc('registrar_pago',{p_orden:o,p_monto:m,p_metodo:t,p_concepto:c});
+ error?toast('ROLLBACK · '+error.message):toast(data,1);return !error}
+async function fin(){
+ const [os,psRes]=await Promise.all([sel('ordenes'),db.from('pagos').select('*').order('id',{ascending:false})]);
+ const ps=psRes.data||[];
+ const ab=os.filter(o=>o.total-o.pagado>0&&!['Pagada','Cancelada'].includes(o.estado));
+ S.fk.orden_id=Object.fromEntries(os.map(o=>[o.id,o.descripcion||'Orden #'+o.id]));
+ $('#app').innerHTML=`<h2>Pagos y transacciones</h2><div class="g2"><form class="card" id="f">
+ <div class="fld"><label>Orden con saldo</label><select name="o" ${ab.length?'':'disabled'}>${ab.length?ab.map(o=>`<option value="${o.id}">${esc(o.descripcion||'Orden #'+o.id)}</option>`).join(''):'<option value="">Sin órdenes pendientes</option>'}</select></div>
+ <div id="info"></div>
+ <div class="fld"><label>Monto</label><input name="m" type="number" step="0.01" required ${ab.length?'':'disabled'}></div>
+ <div class="fld"><label>Método</label><select name="t" ${ab.length?'':'disabled'}><option>Efectivo</option><option>Tarjeta</option><option>QR</option><option>Transferencia</option></select></div>
+ <div class="fld"><label>Concepto</label><input name="c" required ${ab.length?'':'disabled'}></div>
+ <div class="r"><button type="button" id="full" ${ab.length?'':'disabled'}>Pagar saldo completo</button><button class="p" ${ab.length?'':'disabled'}>Registrar pago</button></div></form>
+ <div class="card"><b>🧪 Laboratorio de transacciones</b><p style="color:var(--mut)">Envía pagos inválidos a la función SQL y comprueba que se hace <b>ROLLBACK</b> (nada cambia en Supabase).</p>
+ <div class="r" style="justify-content:flex-start"><button type="button" id="t1">Monto negativo</button><button type="button" id="t2">Monto mayor al saldo</button><button type="button" id="t3">Orden inexistente</button></div></div></div>
+ <h3>Libro de pagos</h3><div class="w" id="tb"></div>`;
+ const f=$('#f'),cur=()=>os.find(x=>x.id==f.o.value);
+ const info=()=>{const o=cur();$('#info').innerHTML=o?`<div class="bar"><i style="width:${o.total?o.pagado/o.total*100:0}%"></i></div><small>Total ${fmt(o.total)} · Pagado ${fmt(o.pagado)} · <b>Saldo ${fmt(o.total-o.pagado)}</b></small>`:'<small style="color:var(--mut)">Crea una orden y asígnale servicios o repuestos para cobrar.</small>'};
+ info();f.o.onchange=info;
+ $('#full').onclick=()=>{const o=cur();if(o)f.m.value=(o.total-o.pagado).toFixed(2)};
+ f.onsubmit=async e=>{e.preventDefault();if(await pay(+f.o.value,+f.m.value,f.t.value,f.c.value))fin()};
+ const refId=()=>+f.o.value||os[0]?.id||1;
+ $('#t1').onclick=()=>pay(refId(),-50,'Efectivo','Prueba negativa');
+ $('#t2').onclick=()=>pay(refId(),999999,'Efectivo','Prueba excedida');
+ $('#t3').onclick=()=>pay(999999,10,'Efectivo','Prueba inexistente');
+ S.k=null;S.rows=ps;draw()}
+
+async function rep(r){
+ if(!r)return home();
+ const [v,l,lab,val]=r;
+ const {data,error}=await db.from(v).select('*');if(error)throw error;
+ $('#app').innerHTML=`<h2>${l}<span class="sp"></span><button onclick="csv(S.rows,'${v}')">⬇ CSV</button><button onclick="print()">🖨 Imprimir</button></h2><div class="card"><div class="chart-box"><canvas id="c1"></canvas></div></div><div class="w" id="tb"></div>`;
+ chart('#c1',{type:'bar',data:{labels:(data||[]).map(x=>x[lab]),datasets:[{label:val.replace(/_/g,' '),data:(data||[]).map(x=>x[val]),backgroundColor:PAL[0]}]},options:{plugins:{legend:{display:false}}}});
+ S.k=null;S.rows=data||[];draw()}
+
+$('#nav').innerHTML=NAV.map(([g,it])=>`<h6>${g}</h6>`+it.map(([k,l])=>`<a data-k="${k}" href="#${k}">${l}</a>`).join('')).join('');
+function closeMob(){$('#side').classList.remove('open');$('#backdrop').classList.remove('show')}
+async function go(){const k=location.hash.slice(1)||'home';charts.forEach(c=>c.destroy());charts=[];S={rows:[],q:'',d:1,fk:{}};$('#q').value='';
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.k==k));closeMob();
+ $('#app').innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+ try{T[k]?await crud(k):k=='finanzas'?await fin():k=='home'?await home():await rep(R.find(r=>r[0]==k))}
+ catch(e){$('#app').innerHTML=`<div class="card">⚠️ ${esc(e.message)}<br><small>Verifica la conexión con Supabase y que ejecutaste el script SQL.</small></div>`}}
+$('#q').oninput=e=>{S.q=e.target.value.toLowerCase();draw()};
+$('#burger').onclick=()=>{
+ if(innerWidth<=800){const o=$('#side').classList.toggle('open');$('#backdrop').classList.toggle('show',o)}
+ else{$('#layout').classList.toggle('collapsed')}
+};
+$('#backdrop').onclick=closeMob;
+$('#theme').onclick=()=>{const d=document.documentElement,n=d.dataset.theme=='dark'?'':'dark';d.dataset.theme=n;try{localStorage.th=n}catch(e){}go()};
+try{document.documentElement.dataset.theme=localStorage.th||''}catch(e){}
+addEventListener('hashchange',go);go();
+</script></body></html>
